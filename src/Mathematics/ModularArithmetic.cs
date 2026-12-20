@@ -2,9 +2,11 @@ using System.Numerics;
 
 namespace SakaiKasahara.Mathematics;
 
+/// <summary>
+/// Reduces integers modulo a given number, computes modular inverses, and encodes integers as fixed-length byte arrays.
+/// </summary>
 public static class ModularArithmetic
 {
-    // Return the canonical non-negative residue.
     public static BigInteger Mod(BigInteger value, BigInteger modulus)
     {
         if (modulus <= 0)
@@ -12,7 +14,6 @@ public static class ModularArithmetic
         return (value % modulus + modulus) % modulus;
     }
 
-    // Extended Euclidean algorithm: find x such that value * x = 1 (mod modulus).
     public static BigInteger Inverse(BigInteger value, BigInteger modulus)
     {
         if (modulus <= 1)

@@ -3,8 +3,10 @@ using SakaiKasahara.Models;
 
 namespace SakaiKasahara.Mathematics;
 
-// Supersingular curve y² = x³ - 3x (mod P), RFC 6509 Appendix A.
-// P is the field modulus, Q the prime order of the generator.
+/// <summary>
+/// Adds points on the curve and multiplies them by integers using repeated doubling and addition.
+/// These operations produce keys and ciphertext points.
+/// </summary>
 public static class EllipticCurve
 {
     public static readonly BigInteger P = Hex("""
@@ -64,18 +66,16 @@ public static class EllipticCurve
 
     public static byte[] Bytes(BigInteger value) => ModularArithmetic.ToFixedBytes(value, FieldBytes);
 
-    internal static BigInteger F(BigInteger value) => ModularArithmetic.Mod(value, P);
+    public static BigInteger F(BigInteger value) => ModularArithmetic.Mod(value, P);
 
-    // Slope of the tangent (doubling) or secant (distinct points).
-    internal static BigInteger Slope(CurvePoint a, CurvePoint b) => a == b
+    public static BigInteger Slope(CurvePoint a, CurvePoint b) => a == b
         ? F(3 * (a.X * a.X - 1) * ModularArithmetic.Inverse(2 * a.Y, P))
         : F((b.Y - a.Y) * ModularArithmetic.Inverse(b.X - a.X, P));
-    internal static CurvePoint AddWithSlope(CurvePoint a, CurvePoint b, BigInteger slope)
+    public static CurvePoint AddWithSlope(CurvePoint a, CurvePoint b, BigInteger slope)
     {
         BigInteger x = F(slope * slope - a.X - b.X);
         return new(x, F(slope * (a.X - x) - a.Y));
     }
-    // Group addition: the point at infinity is the identity.
     public static CurvePoint Add(CurvePoint a, CurvePoint b)
     {
         if (a.Infinity) return b;
@@ -83,7 +83,6 @@ public static class EllipticCurve
         if (a.X == b.X && F(a.Y + b.Y) == 0) return CurvePoint.Zero;
         return AddWithSlope(a, b, Slope(a, b));
     }
-    // Double-and-add computes kG using the binary representation of k.
     public static CurvePoint Multiply(BigInteger k, CurvePoint point)
     {
         if (k < 0) throw new ArgumentOutOfRangeException(nameof(k));
@@ -96,7 +95,6 @@ public static class EllipticCurve
         }
         return result;
     }
-    // Check canonical coordinates, the curve equation and the subgroup order.
     public static bool InSubgroup(CurvePoint a) => !a.Infinity && a.X >= 0 && a.X < P && a.Y >= 0 && a.Y < P
         && F(a.Y * a.Y - a.X * a.X * a.X + 3 * a.X) == 0 && Multiply(Q, a).Infinity;
     public static byte[] Encode(CurvePoint point)

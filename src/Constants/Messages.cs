@@ -1,6 +1,9 @@
 namespace SakaiKasahara.Constants;
 
-internal static class Messages
+/// <summary>
+/// Stores the sample identities, plaintext, and Bulgarian console messages used in the demo.
+/// </summary>
+public static class Messages
 {
     public const string Identity = "bob@example.com";
     public const string OtherIdentity = "alice@example.com";

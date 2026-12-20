@@ -4,8 +4,11 @@ using SakaiKasahara.Models;
 
 namespace SakaiKasahara.Mathematics;
 
-// Fp² = Fp[i], where i² = -1.
-internal readonly record struct Fp2(BigInteger Real, BigInteger Imaginary)
+/// <summary>
+/// Represents a value as a real and an imaginary component modulo P.
+/// The pairing uses these values to multiply and raise intermediate results to powers.
+/// </summary>
+public readonly record struct Fp2(BigInteger Real, BigInteger Imaginary)
 {
     public static Fp2 One => new(1, 0);
     public static Fp2 operator *(Fp2 a, Fp2 b) => new(
@@ -25,8 +28,10 @@ internal readonly record struct Fp2(BigInteger Real, BigInteger Imaginary)
     public BigInteger Representative() => EllipticCurve.F(Imaginary * ModularArithmetic.Inverse(Real, EllipticCurve.P));
 }
 
-// Tate–Lichtenbaum pairing, RFC 6508 §3.2. The distortion map is
-// (x,y) -> (-x,iy). Base-field vertical-line factors cancel in PFp.
+/// <summary>
+/// Combines two curve points into a value.
+/// Pairing the ciphertext point with the recipient's private key reproduces the value used by the sender.
+/// </summary>
 public static class BilinearPairing
 {
     private static Fp2 LineAndAdd(ref CurvePoint a, CurvePoint b, CurvePoint target)
@@ -39,7 +44,6 @@ public static class BilinearPairing
             return Fp2.One;
         }
         BigInteger slope = EllipticCurve.Slope(a, b);
-        // Evaluate the tangent/secant at the distorted target point.
         Fp2 line = new(EllipticCurve.F(slope * (target.X + a.X) - a.Y), target.Y);
         a = EllipticCurve.AddWithSlope(a, b, slope);
         return line;
@@ -49,7 +53,6 @@ public static class BilinearPairing
         if (r.Infinity || target.Infinity) throw new ArgumentException("Nonzero points required.");
         Fp2 f = Fp2.One;
         CurvePoint running = r;
-        // Miller loop: accumulate tangent and secant line evaluations.
         BigInteger order = EllipticCurve.Q - 1;
         for (int bit = (int)order.GetBitLength() - 2; bit >= 0; bit--)
         {
@@ -58,7 +61,6 @@ public static class BilinearPairing
             if (((order >> bit) & 1) == 1)
                 f *= LineAndAdd(ref running, r, target);
         }
-        // Final exponentiation and canonical projective representative.
         return f.Pow((EllipticCurve.P + 1) / EllipticCurve.Q).Representative();
     }
     public static BigInteger GeneratorPower(BigInteger r) => new Fp2(1, EllipticCurve.G).Pow(r).Representative();
