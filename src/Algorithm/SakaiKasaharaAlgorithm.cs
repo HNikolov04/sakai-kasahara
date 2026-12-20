@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
+using SakaiKasahara.Algorithm.Interfaces;
 using SakaiKasahara.Mathematics;
 using SakaiKasahara.Models;
 
@@ -9,7 +10,7 @@ namespace SakaiKasahara.Algorithm;
 
 // Full Sakai–Kasahara encryption: ETSI TR 103 719, D.3.2.2–D.3.2.5.
 // This teaching implementation uses a fixed 64-byte message block.
-public static class SakaiKasaharaAlgorithm
+public sealed class SakaiKasaharaAlgorithm : ISakaiKasaharaAlgorithm
 {
     public const int BlockSize = 64;
     public const int MaxMessageBytes = BlockSize - 1;
@@ -17,7 +18,7 @@ public static class SakaiKasaharaAlgorithm
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
     // STEP 1: Setup. Pick s in [1, Q-1] and calculate MPK = sG.
-    public static MasterKeyPair Setup()
+    public MasterKeyPair Setup()
     {
         BigInteger secret;
         do
@@ -32,7 +33,7 @@ public static class SakaiKasaharaAlgorithm
     }
 
     // STEP 2: Extract. z = H1(ID); SK = (s + z)^(-1) G.
-    public static PrivateKey Extract(string identity, MasterKeyPair masterKeys)
+    public PrivateKey Extract(string identity, MasterKeyPair masterKeys)
     {
         BigInteger z = HashIdentity(identity);
         BigInteger denominator = ModularArithmetic.Mod(masterKeys.Secret + z, EllipticCurve.Q);
@@ -44,7 +45,7 @@ public static class SakaiKasaharaAlgorithm
     }
 
     // Verify that e(MPK + zG, SK) = e(G, G).
-    public static bool VerifyKey(PrivateKey key, PublicParameters parameters)
+    public bool VerifyKey(PrivateKey key, PublicParameters parameters)
     {
         if (!EllipticCurve.InSubgroup(key.SecretPoint) || !EllipticCurve.InSubgroup(parameters.MasterPublicKey))
             return false;
@@ -54,7 +55,7 @@ public static class SakaiKasaharaAlgorithm
     }
 
     // STEP 3: Encrypt. Only the identity and public parameters are needed.
-    public static Ciphertext Encrypt(string message, string identity, PublicParameters parameters)
+    public Ciphertext Encrypt(string message, string identity, PublicParameters parameters)
     {
         byte[] block = EncodeMessage(message);
         if (!EllipticCurve.InSubgroup(parameters.MasterPublicKey))
@@ -96,7 +97,7 @@ public static class SakaiKasaharaAlgorithm
     }
 
     // STEP 4: Decrypt. Recover a, recover M, then verify the ciphertext point.
-    public static string Decrypt(Ciphertext ciphertext, PrivateKey key, PublicParameters parameters)
+    public string Decrypt(Ciphertext ciphertext, PrivateKey key, PublicParameters parameters)
     {
         if (ciphertext.V.Length != BlockSize || ciphertext.W.Length != BlockSize ||
             !EllipticCurve.InSubgroup(ciphertext.Point) || !EllipticCurve.InSubgroup(key.SecretPoint) ||
