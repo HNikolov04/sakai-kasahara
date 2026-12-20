@@ -60,30 +60,19 @@ public class SakaiKasaharaAlgorithm : ISakaiKasaharaAlgorithm
             throw new CryptographicException("Degenerate recipient identity.");
 
         byte[] random;
+        BigInteger scalar;
         do
         {
             random = RandomNumberGenerator.GetBytes(BlockSize);
+            scalar = EncryptionScalar(random, block);
         }
-        while (HashScalar(2, [.. random, .. block]) == 0);
+        while (scalar.IsZero);
 
-        return EncryptBlock(block, random, identityPoint);
-    }
+        CurvePoint point = EllipticCurve.Multiply(scalar, identityPoint);
+        BigInteger pairing = BilinearPairing.GeneratorPower(scalar);
+        byte[] v = Xor(block, MessageMask(random));
+        byte[] w = Xor(random, RandomMask(pairing));
 
-    private static Ciphertext EncryptBlock(byte[] message, byte[] random, CurvePoint identityPoint)
-    {
-        if (random.Length != BlockSize)
-            throw new ArgumentException("Incorrect random block size.", nameof(random));
-
-        BigInteger b = HashScalar(2, [.. random, .. message]);
-        if (b == 0 || identityPoint.Infinity)
-            throw new CryptographicException("Degenerate encryption parameters.");
-
-        CurvePoint point = EllipticCurve.Multiply(b, identityPoint);
-
-        BigInteger pairingPower = BilinearPairing.GeneratorPower(b);
-
-        byte[] v = Xor(message, ExpandHash(3, random, BlockSize));
-        byte[] w = Xor(random, ExpandHash(4, EllipticCurve.Bytes(pairingPower), BlockSize));
         return new Ciphertext(point, v, w);
     }
 
@@ -95,14 +84,14 @@ public class SakaiKasaharaAlgorithm : ISakaiKasaharaAlgorithm
             throw new CryptographicException("Invalid ciphertext or key.");
 
         BigInteger pairing = BilinearPairing.Evaluate(ciphertext.Point, key.SecretPoint);
-        byte[] random = Xor(ciphertext.W, ExpandHash(4, EllipticCurve.Bytes(pairing), BlockSize));
-        byte[] message = Xor(ciphertext.V, ExpandHash(3, random, BlockSize));
+        byte[] random = Xor(ciphertext.W, RandomMask(pairing));
+        byte[] message = Xor(ciphertext.V, MessageMask(random));
 
         try
         {
-            BigInteger b = HashScalar(2, [.. random, .. message]);
-            CurvePoint expected = EllipticCurve.Multiply(b, IdentityPoint(key.Identity, parameters));
-            if (b == 0 || expected != ciphertext.Point)
+            BigInteger scalar = EncryptionScalar(random, message);
+            CurvePoint expected = EllipticCurve.Multiply(scalar, IdentityPoint(key.Identity, parameters));
+            if (scalar.IsZero || expected != ciphertext.Point)
                 throw new CryptographicException("Decryption failed: wrong key or modified ciphertext.");
 
             return DecodeMessage(message);
@@ -123,6 +112,15 @@ public class SakaiKasaharaAlgorithm : ISakaiKasaharaAlgorithm
         ArgumentException.ThrowIfNullOrWhiteSpace(identity);
         return HashScalar(1, Utf8.GetBytes(identity));
     }
+
+    private static BigInteger EncryptionScalar(byte[] random, byte[] block) =>
+        HashScalar(2, [.. random, .. block]);
+
+    private static byte[] MessageMask(byte[] random) =>
+        ExpandHash(3, random, BlockSize);
+
+    private static byte[] RandomMask(BigInteger pairing) =>
+        ExpandHash(4, EllipticCurve.Bytes(pairing), BlockSize);
 
     private static BigInteger HashScalar(byte domain, byte[] input) =>
         new BigInteger(ExpandHash(domain, input, 256), isUnsigned: true, isBigEndian: true) % EllipticCurve.Q;

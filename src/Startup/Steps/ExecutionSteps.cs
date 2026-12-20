@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using SakaiKasahara.Algorithm.Interfaces;
 using SakaiKasahara.Constants;
-using SakaiKasahara.Mathematics;
 using SakaiKasahara.Models;
 using SakaiKasahara.Startup.Steps.Interfaces;
 
@@ -23,20 +22,14 @@ public class ExecutionSteps : IExecutionSteps
     public MasterKeyPair Setup()
     {
         Console.WriteLine(Messages.SetupHeading);
-        var masterKeys = _algorithm.Setup();
-        Console.WriteLine(Messages.MasterKeysGenerated);
-
-        return masterKeys;
+        return _algorithm.Setup();
     }
 
     public PrivateKey Extract(MasterKeyPair masterKeys)
     {
         Console.WriteLine(Messages.ExtractHeading);
         Console.WriteLine(Messages.IdentityFormat, Messages.Identity);
-        var privateKey = _algorithm.Extract(Messages.Identity, masterKeys);
-        Console.WriteLine(Messages.PrivateKeyGenerated);
-
-        return privateKey;
+        return _algorithm.Extract(Messages.Identity, masterKeys);
     }
 
     public Ciphertext Encrypt(PublicParameters parameters)
@@ -44,9 +37,7 @@ public class ExecutionSteps : IExecutionSteps
         Console.WriteLine(Messages.EncryptHeading);
         Console.WriteLine(Messages.OriginalMessageFormat, Messages.Message);
         var ciphertext = _algorithm.Encrypt(Messages.Message, Messages.Identity, parameters);
-        Console.WriteLine(Messages.PointFormat, Convert.ToHexString(EllipticCurve.Encode(ciphertext.Point)));
-        Console.WriteLine(Messages.VFormat, Convert.ToHexString(ciphertext.V));
-        Console.WriteLine(Messages.WFormat, Convert.ToHexString(ciphertext.W));
+        Console.WriteLine(Messages.CiphertextPreviewFormat, Convert.ToHexString(ciphertext.V.AsSpan(0, 8)));
 
         return ciphertext;
     }
@@ -63,7 +54,7 @@ public class ExecutionSteps : IExecutionSteps
     public void Validate(MasterKeyPair masterKeys, Ciphertext ciphertext, string decrypted)
     {
         bool success = Messages.Message == decrypted;
-        Console.WriteLine(Messages.MatchFormat, (success ? Messages.Yes : Messages.No));
+        Console.WriteLine(Messages.MatchFormat, success ? Messages.Yes : Messages.No);
 
         var wrongKey = _algorithm.Extract(Messages.OtherIdentity, masterKeys);
         bool wrongKeyRejected = false;
@@ -75,7 +66,7 @@ public class ExecutionSteps : IExecutionSteps
         {
             wrongKeyRejected = true;
         }
-        Console.WriteLine(Messages.WrongKeyFormat, (wrongKeyRejected ? Messages.Yes : Messages.No));
+        Console.WriteLine(Messages.WrongKeyFormat, Messages.OtherIdentity, wrongKeyRejected ? Messages.Yes : Messages.No);
 
         Environment.ExitCode = success && wrongKeyRejected ? 0 : 1;
     }

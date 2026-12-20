@@ -14,15 +14,17 @@ dotnet run --project src/SakaiKasahara.csproj
 
 ## Follow the demo
 
+[Presentation guide in English and Bulgarian](docs/PRESENTATION.md)
+
 [Engine.Run()](src/Startup/Engine/Engine.cs) calls the methods defined in [IExecutionSteps](src/Startup/Steps/Interfaces/IExecutionSteps.cs). [ExecutionSteps.cs](src/Startup/Steps/ExecutionSteps.cs) handles each step and the final checks.
 
 1. **Setup** — The PKG creates a master secret and publishes the system parameters.
 2. **Extract** — The PKG uses the master secret and `bob@example.com` to derive Bob’s private key.
-3. **Encrypt** — The sender uses Bob’s email and the public parameters to encrypt “Здравей, Боб!”.
-4. **Decrypt** — Bob uses his private key to recover the message.
+3. **Encrypt** — The sender uses Bob’s email and the public parameters to encrypt “Здравей, Боб!” The console shows only the first 8 bytes of the masked message (`V`).
+4. **Decrypt** — Bob uses his private key to recover the message. The app recomputes the ciphertext point and rejects a mismatch before displaying the plaintext.
 
 The final two checks should both print `ДА` (yes). Bob recovers the original message and the app rejects Alice’s key.
 
-**Educational use only.** Messages are limited to 63 UTF-8 bytes. The implementation is unaudited and does not run in constant time.
+**Educational use only.** Messages are limited to 63 UTF-8 bytes. The hash expansion and message encoding are specific to this demo. The implementation is unaudited and does not run in constant time.
 
 [ETSI TR 103 719, §§ D.3.2.2–D.3.2.5](https://www.etsi.org/deliver/etsi_tr/103700_103799/103719/01.01.01_60/tr_103719v010101p.pdf) · [MIT License](LICENSE.md)
