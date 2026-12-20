@@ -14,7 +14,7 @@ dotnet run --project src/SakaiKasahara.csproj
 
 ## Follow the demo
 
-[Presentation guide in English and Bulgarian](docs/PRESENTATION.md)
+[English guide](docs/DOCUMENTATION_EN.md) · [Ръководство на български](docs/DOCUMENTATION_BG.md)
 
 [Engine.Run()](src/Startup/Engine/Engine.cs) calls the methods defined in [IExecutionSteps](src/Startup/Steps/Interfaces/IExecutionSteps.cs). [ExecutionSteps.cs](src/Startup/Steps/ExecutionSteps.cs) handles each step and the final checks.
 
