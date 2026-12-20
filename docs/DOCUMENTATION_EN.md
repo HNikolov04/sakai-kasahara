@@ -35,7 +35,7 @@ Keep one completed run visible. Run again at step 8.
 
 ## 4 · Data
 
-**Show** → [CryptoModels.cs](../src/Models/CryptoModels.cs) → `CurvePoint`, `MasterKeyPair`, `PublicParameters`, `PrivateKey`, `Ciphertext`.
+**Show** → [CurvePoint](../src/Models/CurvePoint.cs) → [MasterKeyPair](../src/Models/MasterKeyPair.cs) → [PublicParameters](../src/Models/PublicParameters.cs) → [PrivateKey](../src/Models/PrivateKey.cs) → [Ciphertext](../src/Models/Ciphertext.cs).
 
 “A curve point has two coordinates. The special point at infinity acts like zero in addition. The master key pair keeps the secret private and exposes the public point. Bob’s key contains his identity and a secret point. The ciphertext has three parts, a point and two byte arrays called V and W. Watch where those three parts come from.”
 
@@ -53,7 +53,7 @@ MPK = s · B
 
 ## 6 · Extract
 
-**Show** → `Extract` → `HashIdentity` → [MasterKeyPair.DerivePrivateKeyPoint](../src/Models/CryptoModels.cs).
+**Show** → `Extract` → `HashIdentity` → [MasterKeyPair.DerivePrivateKeyPoint](../src/Models/MasterKeyPair.cs).
 
 ```text
 z = H1("bob@example.com")

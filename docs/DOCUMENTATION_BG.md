@@ -35,7 +35,7 @@ dotnet run --project src/SakaiKasahara.csproj --no-build
 
 ## 4 · Данни
 
-**Покажи** → [CryptoModels.cs](../src/Models/CryptoModels.cs) → `CurvePoint`, `MasterKeyPair`, `PublicParameters`, `PrivateKey`, `Ciphertext`.
+**Покажи** → [CurvePoint](../src/Models/CurvePoint.cs) → [MasterKeyPair](../src/Models/MasterKeyPair.cs) → [PublicParameters](../src/Models/PublicParameters.cs) → [PrivateKey](../src/Models/PrivateKey.cs) → [Ciphertext](../src/Models/Ciphertext.cs).
 
 „Точката върху кривата има две координати. Специалната точка в безкрайността играе ролята на нула при събиране. MasterKeyPair пази тайната стойност и предоставя публичната точка. Ключът на Боб съдържа неговата идентичност и тайна точка. Криптограмата се състои от точка и два масива от байтове, V и W. След малко ще видим как се получават.“
 
@@ -53,7 +53,7 @@ MPK = s · B
 
 ## 6 · Издаване на частен ключ
 
-**Покажи** → `Extract` → `HashIdentity` → [MasterKeyPair.DerivePrivateKeyPoint](../src/Models/CryptoModels.cs).
+**Покажи** → `Extract` → `HashIdentity` → [MasterKeyPair.DerivePrivateKeyPoint](../src/Models/MasterKeyPair.cs).
 
 ```text
 z = H1("bob@example.com")
