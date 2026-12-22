@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Text;
+using SakaiKasahara.Algorithm;
 using SakaiKasahara.Algorithm.Interfaces;
 using SakaiKasahara.Constants;
 using SakaiKasahara.Models;
@@ -32,14 +34,30 @@ public class ExecutionSteps : IExecutionSteps
         return _algorithm.Extract(Messages.Identity, masterKeys);
     }
 
-    public Ciphertext Encrypt(PublicParameters parameters)
+    public (string Message, Ciphertext Ciphertext) Encrypt(PublicParameters parameters)
     {
         Console.WriteLine(Messages.EncryptHeading);
-        Console.WriteLine(Messages.OriginalMessageFormat, Messages.Message);
-        var ciphertext = _algorithm.Encrypt(Messages.Message, Messages.Identity, parameters);
+        string message = ReadMessage();
+        Console.WriteLine(Messages.OriginalMessageFormat, message);
+        var ciphertext = _algorithm.Encrypt(message, Messages.Identity, parameters);
         Console.WriteLine(Messages.CiphertextPreviewFormat, Convert.ToHexString(ciphertext.V.AsSpan(0, 8)));
 
-        return ciphertext;
+        return (message, ciphertext);
+    }
+
+    private static string ReadMessage()
+    {
+        while (true)
+        {
+            Console.Write(Messages.Prompt, SakaiKasaharaAlgorithm.MaxMessageBytes, Messages.DefaultMessage);
+            string? input = Console.ReadLine();
+            if (Console.IsInputRedirected) Console.WriteLine();
+            if (string.IsNullOrEmpty(input)) return Messages.DefaultMessage;
+
+            int bytes = Encoding.UTF8.GetByteCount(input);
+            if (bytes <= SakaiKasaharaAlgorithm.MaxMessageBytes) return input;
+            Console.WriteLine(Messages.TooLong, bytes);
+        }
     }
 
     public string Decrypt(Ciphertext ciphertext, PrivateKey privateKey, PublicParameters parameters)
@@ -51,9 +69,9 @@ public class ExecutionSteps : IExecutionSteps
         return decrypted;
     }
 
-    public void Validate(MasterKeyPair masterKeys, Ciphertext ciphertext, string decrypted)
+    public void Validate(MasterKeyPair masterKeys, Ciphertext ciphertext, string message, string decrypted)
     {
-        bool success = Messages.Message == decrypted;
+        bool success = message == decrypted;
         Console.WriteLine(Messages.MatchFormat, success ? Messages.Yes : Messages.No);
 
         var wrongKey = _algorithm.Extract(Messages.OtherIdentity, masterKeys);

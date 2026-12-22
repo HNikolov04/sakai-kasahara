@@ -20,15 +20,16 @@ public class Engine : IEngine
     public void Run()
     {
         Console.OutputEncoding = Encoding.UTF8;
+        Console.InputEncoding = Encoding.UTF8;
 
         Console.WriteLine(Messages.Title);
         Console.WriteLine(Messages.Author);
 
         var masterKeys = _steps.Setup();
         var privateKey = _steps.Extract(masterKeys);
-        var ciphertext = _steps.Encrypt(masterKeys.PublicParameters);
+        var (message, ciphertext) = _steps.Encrypt(masterKeys.PublicParameters);
         var decrypted = _steps.Decrypt(ciphertext, privateKey, masterKeys.PublicParameters);
 
-        _steps.Validate(masterKeys, ciphertext, decrypted);
+        _steps.Validate(masterKeys, ciphertext, message, decrypted);
     }
 }

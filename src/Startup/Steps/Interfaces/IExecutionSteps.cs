@@ -9,7 +9,7 @@ public interface IExecutionSteps
 {
     MasterKeyPair Setup();
     PrivateKey Extract(MasterKeyPair masterKeys);
-    Ciphertext Encrypt(PublicParameters parameters);
+    (string Message, Ciphertext Ciphertext) Encrypt(PublicParameters parameters);
     string Decrypt(Ciphertext ciphertext, PrivateKey privateKey, PublicParameters parameters);
-    void Validate(MasterKeyPair masterKeys, Ciphertext ciphertext, string decrypted);
+    void Validate(MasterKeyPair masterKeys, Ciphertext ciphertext, string message, string decrypted);
 }

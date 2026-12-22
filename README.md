@@ -20,7 +20,7 @@ dotnet run --project src/SakaiKasahara.csproj
 
 1. **Setup** — The PKG creates a master secret and publishes the system parameters.
 2. **Extract** — The PKG uses the master secret and `bob@example.com` to derive Bob’s private key.
-3. **Encrypt** — The sender uses Bob’s email and the public parameters to encrypt “Здравей, Боб!” The console shows only the first 8 bytes of the masked message (`V`).
+3. **Encrypt** — Enter a message of up to 63 UTF-8 bytes or press Enter for “Здравей, Боб!” The sender encrypts it using Bob’s email and the public parameters. The console shows the first 8 bytes of the masked message (`V`).
 4. **Decrypt** — Bob uses his private key to recover the message. The app recomputes the ciphertext point and rejects a mismatch before displaying the plaintext.
 
 The final two checks should both print `ДА` (yes). Bob recovers the original message and the app rejects Alice’s key.
