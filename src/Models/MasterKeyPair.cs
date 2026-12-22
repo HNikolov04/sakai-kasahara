@@ -9,6 +9,8 @@ namespace SakaiKasahara.Models;
 /// </summary>
 public class MasterKeyPair
 {
+    // Съхранява главната тайна и публичните параметри.
+    // Setup ги обединява в един обект за доверения център.
     public MasterKeyPair(BigInteger secret, PublicParameters publicParameters)
     {
         Secret = secret;
@@ -19,6 +21,8 @@ public class MasterKeyPair
 
     public PublicParameters PublicParameters { get; }
 
+    // Изчислява тайната точка на получателя.
+    // Extract я записва в PrivateKey.SecretPoint.
     public CurvePoint DerivePrivateKeyPoint(BigInteger identityHash)
     {
         BigInteger denominator = ModularArithmetic.Mod(Secret + identityHash, EllipticCurve.Q);

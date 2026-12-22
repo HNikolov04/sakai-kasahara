@@ -20,6 +20,8 @@ public class SakaiKasaharaAlgorithm : ISakaiKasaharaAlgorithm
 
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
+    // Създава главните ключове на PKG.
+    // Extract използва тайната, а Encrypt получава публичните параметри.
     public MasterKeyPair Setup()
     {
         BigInteger secret;
@@ -34,12 +36,16 @@ public class SakaiKasaharaAlgorithm : ISakaiKasaharaAlgorithm
             new PublicParameters(EllipticCurve.Multiply(secret, EllipticCurve.Generator)));
     }
 
+    // Издава частен ключ за идентичността.
+    // В демото издава отделни ключове за Боб и Алис.
     public PrivateKey Extract(string identity, MasterKeyPair masterKeys)
     {
         BigInteger z = HashIdentity(identity);
         return new PrivateKey(identity, masterKeys.DerivePrivateKeyPoint(z));
     }
 
+    // Проверява дали ключът съответства на идентичността.
+    // Позволява проверка без криптограма, но демото я пропуска.
     public bool VerifyKey(PrivateKey key, PublicParameters parameters)
     {
         if (!EllipticCurve.InSubgroup(key.SecretPoint) || !EllipticCurve.InSubgroup(parameters.MasterPublicKey))
@@ -49,6 +55,8 @@ public class SakaiKasaharaAlgorithm : ISakaiKasaharaAlgorithm
         return !identityPoint.Infinity && BilinearPairing.Evaluate(identityPoint, key.SecretPoint) == EllipticCurve.G;
     }
 
+    // Криптира за посочения получател.
+    // В демото създава криптограмата за Боб.
     public Ciphertext Encrypt(string message, string identity, PublicParameters parameters)
     {
         byte[] block = EncodeMessage(message);
@@ -76,6 +84,8 @@ public class SakaiKasaharaAlgorithm : ISakaiKasaharaAlgorithm
         return new Ciphertext(point, v, w);
     }
 
+    // Възстановява и проверява съобщението.
+    // Validate го извиква повторно с ключа на Алис.
     public string Decrypt(Ciphertext ciphertext, PrivateKey key, PublicParameters parameters)
     {
         if (ciphertext.V.Length != BlockSize || ciphertext.W.Length != BlockSize ||
@@ -103,28 +113,42 @@ public class SakaiKasaharaAlgorithm : ISakaiKasaharaAlgorithm
         }
     }
 
+    // Изчислява публичната точка на получателя.
+    // Encrypt я използва за Point, а Decrypt за проверката му.
     private static CurvePoint IdentityPoint(string identity, PublicParameters parameters) =>
         EllipticCurve.Add(parameters.MasterPublicKey,
             EllipticCurve.Multiply(HashIdentity(identity), EllipticCurve.Generator));
 
+    // Преобразува идентичността в скалар.
+    // Extract и IdentityPoint използват един и същ скалар за даден имейл.
     private static BigInteger HashIdentity(string identity)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identity);
         return HashScalar(1, Utf8.GetBytes(identity));
     }
 
+    // Извежда скалара от случайните байтове и блока.
+    // Decrypt го пресмята отново, за да провери Point.
     private static BigInteger EncryptionScalar(byte[] random, byte[] block) =>
         HashScalar(2, [.. random, .. block]);
 
+    // Създава маската за съобщението.
+    // Encrypt скрива блока във V, а Decrypt го възстановява.
     private static byte[] MessageMask(byte[] random) =>
         ExpandHash(3, random, BlockSize);
 
+    // Създава маската за случайните байтове.
+    // Encrypt скрива тези байтове в W, а Decrypt ги възстановява.
     private static byte[] RandomMask(BigInteger pairing) =>
         ExpandHash(4, EllipticCurve.Bytes(pairing), BlockSize);
 
+    // Свежда хеша по модул Q.
+    // Използва се за скаларите на идентичността и криптирането.
     private static BigInteger HashScalar(byte domain, byte[] input) =>
         new BigInteger(ExpandHash(domain, input, 256), isUnsigned: true, isBigEndian: true) % EllipticCurve.Q;
 
+    // Генерира нужните байтове със SHA-256 и брояч.
+    // Осигурява нужната дължина за маските и входа на HashScalar.
     private static byte[] ExpandHash(byte domain, byte[] input, int length)
     {
         byte[] result = new byte[length];
@@ -140,9 +164,13 @@ public class SakaiKasaharaAlgorithm : ISakaiKasaharaAlgorithm
         return result;
     }
 
+    // Прилага XOR по двойки байтове.
+    // Служи за поставяне и премахване на маските на V и W.
     private static byte[] Xor(byte[] left, byte[] right) =>
         left.Zip(right, (a, b) => (byte)(a ^ b)).ToArray();
 
+    // Записва дължината и UTF-8 текста в блок.
+    // Подготвя 64 байта за хеширане и маскиране.
     private static byte[] EncodeMessage(string message)
     {
         byte[] text = Utf8.GetBytes(message);
@@ -155,6 +183,8 @@ public class SakaiKasaharaAlgorithm : ISakaiKasaharaAlgorithm
         return block;
     }
 
+    // Проверява блока и извлича текста.
+    // Decrypt го извиква след проверката на Point.
     private static string DecodeMessage(byte[] block)
     {
         int length = block[0];

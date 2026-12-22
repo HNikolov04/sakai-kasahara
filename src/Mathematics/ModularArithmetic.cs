@@ -7,6 +7,8 @@ namespace SakaiKasahara.Mathematics;
 /// </summary>
 public static class ModularArithmetic
 {
+    // Връща неотрицателен остатък.
+    // F го използва и при отрицателни междинни резултати.
     public static BigInteger Mod(BigInteger value, BigInteger modulus)
     {
         if (modulus <= 0)
@@ -14,6 +16,8 @@ public static class ModularArithmetic
         return (value % modulus + modulus) % modulus;
     }
 
+    // Намира модулното обратно число чрез разширения алгоритъм на Евклид.
+    // DerivePrivateKeyPoint го използва за деление по модул Q.
     public static BigInteger Inverse(BigInteger value, BigInteger modulus)
     {
         if (modulus <= 1)
@@ -33,6 +37,8 @@ public static class ModularArithmetic
         return Mod(t, modulus);
     }
 
+    // Допълва байтовете с водещи нули до зададения размер.
+    // EllipticCurve.Bytes го използва за еднакъв размер преди хеширане.
     public static byte[] ToFixedBytes(BigInteger value, int size)
     {
         byte[] raw = value.ToByteArray(isUnsigned: true, isBigEndian: true);

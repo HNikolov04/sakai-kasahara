@@ -9,6 +9,8 @@ namespace SakaiKasahara.Mathematics;
 /// </summary>
 public static class EllipticCurve
 {
+    // Модул за координатите на точките.
+    // F го използва при изчисляване на нови координати.
     public static readonly BigInteger P = Hex("""
         997ABB1F 0A563FDA 65C61198 DAD0657A
         416C0CE1 9CB48261 BE9AE358 B3E01A2E
@@ -19,6 +21,8 @@ public static class EllipticCurve
         9F94D6AF 56971F1F FCE3E823 89857DB0
         80C5DF10 AC7ACE87 666D807A FEA85FEB
         """);
+    // Ред на подгрупата и модул за скаларите.
+    // Setup избира главната тайна между 1 и Q−1.
     public static readonly BigInteger Q = Hex("""
         265EAEC7 C2958FF6 99718466 36B4195E
         905B0338 672D2098 6FA6B8D6 2CF8068B
@@ -29,6 +33,8 @@ public static class EllipticCurve
         A7E535AB D5A5C7C7 FF38FA08 E2615F6C
         203177C4 2B1EB3A1 D99B601E BFAA17FB
         """);
+    // Базова точка на подгрупата.
+    // Setup я умножава по тайната на PKG за публичния ключ.
     public static readonly CurvePoint Generator = new(Hex("""
         53FC09EE 332C29AD 0A799005 3ED9B52A
         2B1A2FD6 0AEC69C6 98B2F204 B6FF7CBF
@@ -48,6 +54,8 @@ public static class EllipticCurve
         13515AD7 E9CB99A9 80BDAD5A D5BB4636
         ADB9B570 6A67DCDE 75573FD7 1BEF16D7
         """));
+    // Числов представител на сдвояването на базовата точка със себе си.
+    // GeneratorPower го използва при криптиране.
     public static readonly BigInteger G = Hex("""
         66FC2A43 2B6EA392 148F1586 7D623068
         C6A87BD1 FB94C41E 27FABE65 8E015A87
@@ -60,22 +68,34 @@ public static class EllipticCurve
         """);
     public const int FieldBytes = 128;
 
+    // Чете число в шестнадесетичен формат.
+    // Зарежда P, Q, координатите на Generator и G.
     public static BigInteger Hex(string value) => new(
         Convert.FromHexString(string.Concat(value.Where(c => !char.IsWhiteSpace(c)))),
         isUnsigned: true, isBigEndian: true);
 
+    // Записва числото в 128 байта.
+    // RandomMask използва байтовете като вход за хеширане.
     public static byte[] Bytes(BigInteger value) => ModularArithmetic.ToFixedBytes(value, FieldBytes);
 
+    // Свежда координата по модул P.
+    // AddWithSlope го използва за двете нови координати.
     public static BigInteger F(BigInteger value) => ModularArithmetic.Mod(value, P);
 
+    // Намира наклона на правата или допирателната.
+    // Add и LineAndAdd го използват за изчисляване на новата точка.
     public static BigInteger Slope(CurvePoint a, CurvePoint b) => a == b
         ? F(3 * (a.X * a.X - 1) * ModularArithmetic.Inverse(2 * a.Y, P))
         : F((b.Y - a.Y) * ModularArithmetic.Inverse(b.X - a.X, P));
+    // Изчислява новата точка по даден наклон.
+    // LineAndAdd използва повторно наклона на правата.
     public static CurvePoint AddWithSlope(CurvePoint a, CurvePoint b, BigInteger slope)
     {
         BigInteger x = F(slope * slope - a.X - b.X);
         return new(x, F(slope * (a.X - x) - a.Y));
     }
+    // Събира две точки, включително специалните случаи.
+    // Multiply го използва за удвояване и натрупване на точки.
     public static CurvePoint Add(CurvePoint a, CurvePoint b)
     {
         if (a.Infinity) return b;
@@ -83,6 +103,8 @@ public static class EllipticCurve
         if (a.X == b.X && F(a.Y + b.Y) == 0) return CurvePoint.Zero;
         return AddWithSlope(a, b, Slope(a, b));
     }
+    // Умножава точка по скалар чрез удвояване и събиране.
+    // Setup изчислява така публичния ключ на PKG.
     public static CurvePoint Multiply(BigInteger k, CurvePoint point)
     {
         if (k < 0) throw new ArgumentOutOfRangeException(nameof(k));
@@ -95,8 +117,12 @@ public static class EllipticCurve
         }
         return result;
     }
+    // Проверява за крайна точка в подгрупата.
+    // Decrypt проверява така точките на ключовете и криптограмата.
     public static bool InSubgroup(CurvePoint a) => !a.Infinity && a.X >= 0 && a.X < P && a.Y >= 0 && a.Y < P
         && F(a.Y * a.Y - a.X * a.X * a.X + 3 * a.X) == 0 && Multiply(Q, a).Infinity;
+    // Кодира точката без компресия.
+    // Подготвя байтове за пренос, но демото подава точката директно.
     public static byte[] Encode(CurvePoint point)
     {
         if (point.Infinity) throw new ArgumentException("Point at infinity.", nameof(point));

@@ -7,5 +7,7 @@ namespace SakaiKasahara.Models;
 /// </summary>
 public readonly record struct CurvePoint(BigInteger X, BigInteger Y, bool Infinity = false)
 {
+    // Неутрален елемент при събиране на точки.
+    // Multiply започва да натрупва сумата от тази точка.
     public static CurvePoint Zero => new(0, 0, true);
 }

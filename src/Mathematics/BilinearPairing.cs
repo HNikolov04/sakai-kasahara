@@ -10,10 +10,16 @@ namespace SakaiKasahara.Mathematics;
 /// </summary>
 public readonly record struct Fp2(BigInteger Real, BigInteger Imaginary)
 {
+    // Неутрален елемент при умножение.
+    // Pow и Evaluate започват произведението от единица.
     public static Fp2 One => new(1, 0);
+    // Умножава два елемента на Fp2.
+    // Evaluate натрупва така стойностите на правите.
     public static Fp2 operator *(Fp2 a, Fp2 b) => new(
         EllipticCurve.F(a.Real * b.Real - a.Imaginary * b.Imaginary),
         EllipticCurve.F(a.Real * b.Imaginary + a.Imaginary * b.Real));
+    // Повдига на степен чрез последователно квадратиране.
+    // Използва се в GeneratorPower и в края на Evaluate.
     public Fp2 Pow(BigInteger exponent)
     {
         Fp2 result = One, factor = this;
@@ -25,6 +31,8 @@ public readonly record struct Fp2(BigInteger Real, BigInteger Imaginary)
         }
         return result;
     }
+    // Връща отношението на имагинерната към реалната част по модул P.
+    // Позволява на двете страни да получат еднакъв вход за RandomMask.
     public BigInteger Representative() => EllipticCurve.F(Imaginary * ModularArithmetic.Inverse(Real, EllipticCurve.P));
 }
 
@@ -34,6 +42,8 @@ public readonly record struct Fp2(BigInteger Real, BigInteger Imaginary)
 /// </summary>
 public static class BilinearPairing
 {
+    // Оценява правата и обновява текущата точка.
+    // Evaluate го извиква при удвояване и събиране на точки.
     private static Fp2 LineAndAdd(ref CurvePoint a, CurvePoint b, CurvePoint target)
     {
         if (a.Infinity) { a = b; return Fp2.One; }
@@ -48,6 +58,8 @@ public static class BilinearPairing
         a = EllipticCurve.AddWithSlope(a, b, slope);
         return line;
     }
+    // Изчислява сдвояването на две точки.
+    // Decrypt получава така стойността за маската на W.
     public static BigInteger Evaluate(CurvePoint r, CurvePoint target)
     {
         if (r.Infinity || target.Infinity) throw new ArgumentException("Nonzero points required.");
@@ -63,5 +75,7 @@ public static class BilinearPairing
         }
         return f.Pow((EllipticCurve.P + 1) / EllipticCurve.Q).Representative();
     }
+    // Връща числовия представител на Gʳ.
+    // Encrypt го използва за маската на W.
     public static BigInteger GeneratorPower(BigInteger r) => new Fp2(1, EllipticCurve.G).Pow(r).Representative();
 }
